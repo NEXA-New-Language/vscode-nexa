@@ -3,6 +3,9 @@
 // binary against a test project (except the Windows-path and warning cases,
 // which are synthetic but follow the same rendered shape).
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { findProjectRoot, isNoProjectError, parseCheckOutput, resolveDiagnosticFile } from '../out/check.js';
 
 const SEMANTIC_ERR = `Error: Semantic Error
@@ -150,10 +153,15 @@ function check(name, fn) {
 }
 
 // findProjectRoot mirrors the compiler: walks up to nexa.toml.
+// (Builds its own fixture dir: the test must not depend on leftovers.)
 {
-  assert.equal(findProjectRoot('/tmp/nexa-check-probe/src'), '/tmp/nexa-check-probe');
-  assert.equal(findProjectRoot('/tmp/nexa-check-probe'), '/tmp/nexa-check-probe');
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'nexa-parser-test-'));
+  fs.mkdirSync(path.join(base, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(base, 'nexa.toml'), '[project]\nname = "t"\n');
+  assert.equal(findProjectRoot(path.join(base, 'src')), base);
+  assert.equal(findProjectRoot(base), base);
   assert.equal(findProjectRoot('/tmp'), undefined);
+  fs.rmSync(base, { recursive: true, force: true });
   check('findProjectRoot walks up to nexa.toml', () => {});
 }
 
@@ -168,6 +176,105 @@ function check(name, fn) {
     '/tmp/nexa-check-probe/src/main.nexa',
   );
   check('resolveDiagnosticFile handles relative and absolute paths', () => {});
+}
+
+const MULTI_ERR = `Error: Semantic Error
+
+/tmp/nexa-multi-probe/src/main.nexa:1:7
+
+print(missing_one)
+      ^^^^^^^^^^^
+
+Undefined variable 'missing_one'.
+Declare the variable before using it.
+
+Error: Semantic Error
+
+/tmp/nexa-multi-probe/src/main.nexa:2:7
+
+print(missing_two)
+      ^^^^^^^^^^^
+
+Undefined variable 'missing_two'.
+Declare the variable before using it.
+
+Error: Semantic Error
+
+/tmp/nexa-multi-probe/src/main.nexa:4:7
+
+print(x + "hello")
+      ^^^^^^^^^^^
+
+Addition requires two values of the same numeric type or two strings.
+
+Error: Semantic Error
+
+/tmp/nexa-multi-probe/src/main.nexa:5:7
+
+print(missing_three)
+      ^^^^^^^^^^^^^
+
+Undefined variable 'missing_three'.
+Declare the variable before using it.
+`;
+
+const MULTI_FILE_ERR = `Error: Semantic Error
+
+/tmp/nexa-multi-probe2/src/helper.nexa:2:7
+
+print(broken_helper)
+      ^^^^^^^^^^^^^
+
+Undefined variable 'broken_helper'.
+Declare the variable before using it.
+
+Error: Semantic Error
+
+/tmp/nexa-multi-probe2/src/main.nexa:2:7
+
+print(missing_here)
+      ^^^^^^^^^^^^
+
+Undefined variable 'missing_here'.
+Declare the variable before using it.
+`;
+
+// Multiple errors in one file: all four come back, in program order.
+{
+  const d = parseCheckOutput(MULTI_ERR);
+  assert.equal(d.length, 4);
+  assert.deepEqual(
+    d.map((x) => x.line),
+    [1, 2, 4, 5],
+  );
+  assert.deepEqual(
+    d.map((x) => x.col),
+    [7, 7, 7, 7],
+  );
+  assert.deepEqual(
+    d.map((x) => x.length),
+    [11, 11, 11, 13],
+  );
+  assert.ok(d[0].message.includes("missing_one"));
+  assert.ok(d[1].message.includes("missing_two"));
+  assert.ok(d[2].message.includes("Addition requires"));
+  assert.ok(d[3].message.includes("missing_three"));
+  assert.ok(d.every((x) => x.file === '/tmp/nexa-multi-probe/src/main.nexa'));
+  check('multiple errors in one file all parse', () => {});
+}
+
+// Errors across files: each keeps its own file (imported file first,
+// since its statements splice in at the import point).
+{
+  const d = parseCheckOutput(MULTI_FILE_ERR);
+  assert.equal(d.length, 2);
+  assert.equal(d[0].file, '/tmp/nexa-multi-probe2/src/helper.nexa');
+  assert.equal(d[0].line, 2);
+  assert.ok(d[0].message.includes('broken_helper'));
+  assert.equal(d[1].file, '/tmp/nexa-multi-probe2/src/main.nexa');
+  assert.equal(d[1].line, 2);
+  assert.ok(d[1].message.includes('missing_here'));
+  check('errors across files keep their own file', () => {});
 }
 
 console.log(`\n${n}/${n} parser tests passed`);

@@ -33,9 +33,11 @@ export function isNoProjectError(output: string): boolean {
 }
 
 /**
- * Parse the stderr of a failed `nexa check` run.
+ * Parse the stderr of a failed `nexa check` run, returning every
+ * diagnostic it reports.
  *
- * The compiler renders one diagnostic (it stops at the first error):
+ * The compiler renders one diagnostic per error (it used to stop at the
+ * first one; since v1.6 it reports them all):
  *
  *   Error: Semantic Error
  *
@@ -47,34 +49,44 @@ export function isNoProjectError(output: string): boolean {
  *   Undefined variable 'y'.
  *   Declare the variable before using it.
  *
- * Returns [] when the output holds no diagnostic (success output, a
- * no-project error, or an unrecognized shape).
+ * Diagnostics are separated by a blank line. Returns [] when the output
+ * holds no diagnostic (success output, a no-project error, or an
+ * unrecognized shape).
  */
 export function parseCheckOutput(output: string): ParsedDiagnostic[] {
   const lines = output.split(/\r?\n/);
-
-  let kindIdx = -1;
-  let severity: CheckSeverity = 'error';
-  let kind = '';
+  const starts: number[] = [];
   for (let i = 0; i < lines.length; i++) {
-    const m = KIND_RE.exec(lines[i]);
-    if (m) {
-      kindIdx = i;
-      severity = m[1] === 'Warning' ? 'warning' : 'error';
-      kind = m[2].trim();
-      break;
+    if (KIND_RE.test(lines[i])) {
+      starts.push(i);
     }
   }
-  if (kindIdx < 0) {
-    return [];
+  const results: ParsedDiagnostic[] = [];
+  for (let k = 0; k < starts.length; k++) {
+    const block = lines.slice(starts[k], k + 1 < starts.length ? starts[k + 1] : lines.length);
+    const diag = parseOneDiagnostic(block);
+    if (diag) {
+      results.push(diag);
+    }
   }
+  return results;
+}
+
+/** Parse one rendered diagnostic (its first line is the kind line). */
+function parseOneDiagnostic(lines: string[]): ParsedDiagnostic | undefined {
+  const kindMatch = KIND_RE.exec(lines[0]);
+  if (!kindMatch) {
+    return undefined;
+  }
+  const severity: CheckSeverity = kindMatch[1] === 'Warning' ? 'warning' : 'error';
+  const kind = kindMatch[2].trim();
 
   // The `file:line:col` line follows the kind line (with a blank line).
   let locIdx = -1;
   let file = '';
   let line = 1;
   let col = 1;
-  for (let i = kindIdx + 1; i < Math.min(lines.length, kindIdx + 6); i++) {
+  for (let i = 1; i < Math.min(lines.length, 6); i++) {
     const m = LOC_RE.exec(lines[i].trim());
     if (m) {
       locIdx = i;
@@ -85,7 +97,7 @@ export function parseCheckOutput(output: string): ParsedDiagnostic[] {
     }
   }
   if (locIdx < 0) {
-    return [];
+    return undefined;
   }
 
   // Skip blanks, then the source line, then the caret line.
@@ -105,7 +117,7 @@ export function parseCheckOutput(output: string): ParsedDiagnostic[] {
   }
   const message = lines.slice(msgStart).join('\n').trim();
 
-  return [{ file, line, col, length, severity, kind, message: message || kind }];
+  return { file, line, col, length, severity, kind, message: message || kind };
 }
 
 /**

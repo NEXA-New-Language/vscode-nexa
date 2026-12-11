@@ -149,9 +149,11 @@ async function runCheck(doc: vscode.TextDocument): Promise<void> {
   }
 
   clearDiagnosticsUnder(projectRoot);
+  // Group by file: diagnostics.set replaces a file's entries, so
+  // several errors in one file must be set together.
+  const byFile = new Map<string, vscode.Diagnostic[]>();
   for (const d of parsed) {
     const filePath = resolveDiagnosticFile(d.file, projectRoot);
-    const uri = vscode.Uri.file(filePath);
     const start = new vscode.Position(Math.max(0, d.line - 1), Math.max(0, d.col - 1));
     const end = new vscode.Position(
       Math.max(0, d.line - 1),
@@ -161,7 +163,14 @@ async function runCheck(doc: vscode.TextDocument): Promise<void> {
       d.severity === 'warning'
         ? vscode.DiagnosticSeverity.Warning
         : vscode.DiagnosticSeverity.Error;
-    diagnostics.set(uri, [new vscode.Diagnostic(new vscode.Range(start, end), `${d.kind}: ${d.message}`, severity)]);
+    const list = byFile.get(filePath) ?? [];
+    list.push(
+      new vscode.Diagnostic(new vscode.Range(start, end), `${d.kind}: ${d.message}`, severity),
+    );
+    byFile.set(filePath, list);
+  }
+  for (const [filePath, diags] of byFile) {
+    diagnostics.set(vscode.Uri.file(filePath), diags);
   }
   setStatus(
     'NEXA ✗',

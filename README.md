@@ -22,8 +22,7 @@ The `nexa` command must be on your `PATH` (install it from the [NEXA releases](h
 
 ## Honest limits
 
-- `nexa check` stops at the **first** error, so the extension shows one diagnostic per run. Fix it, save again, and the next error appears.
-- Errors in imported files are reported on the imported file itself.
+- `nexa check` reports every error it finds (since compiler v1.6); a syntax error still aborts loading, so a broken file reports one parse error. Errors in imported files are reported on the imported file itself.
 - The parser is verified against real `nexa check` output (see `test/parser.test.mjs`); the extension-host wiring is type-checked but has not been run inside VS Code here.
 
 ## Install
