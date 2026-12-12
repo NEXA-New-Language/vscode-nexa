@@ -42,5 +42,5 @@ GitHub-only for now: download the `.vsix` from this repo's releases (or build on
 ```sh
 npm install
 npm test        # compiles, then runs the parser tests
-npm run package # builds nexa-1.0.0.vsix
+npm run package # builds nexa-1.1.0.vsix
 ```
