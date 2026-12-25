@@ -4,7 +4,7 @@ import * as path from 'path';
 export type CheckSeverity = 'error' | 'warning';
 
 export interface ParsedDiagnostic {
-  /** File path exactly as reported by nexa (absolute or relative). */
+  /** File path exactly as reported by ilico (absolute or relative). */
   file: string;
   /** 1-based line number. */
   line: number;
@@ -22,10 +22,10 @@ export interface ParsedDiagnostic {
 const KIND_RE = /^(Error|Warning): (.+)$/;
 const LOC_RE = /^(.+):(\d+):(\d+)$/;
 const CARET_RE = /(\^+)/;
-const NO_PROJECT_RE = /Could not find 'nexa\.toml'/;
+const NO_PROJECT_RE = /Could not find 'ilico\.toml'/;
 
 /**
- * True when nexa check failed because no NEXA project (nexa.toml) was found.
+ * True when ilico check failed because no NEXA project (ilico.toml) was found.
  * The extension shows a hint for this instead of a diagnostic.
  */
 export function isNoProjectError(output: string): boolean {
@@ -33,7 +33,7 @@ export function isNoProjectError(output: string): boolean {
 }
 
 /**
- * Parse the stderr of a failed `nexa check` run, returning every
+ * Parse the stderr of a failed `ilico check` run, returning every
  * diagnostic it reports.
  *
  * The compiler renders one diagnostic per error (it used to stop at the
@@ -121,13 +121,13 @@ function parseOneDiagnostic(lines: string[]): ParsedDiagnostic | undefined {
 }
 
 /**
- * Walk up from a directory looking for nexa.toml, mirroring the
+ * Walk up from a directory looking for ilico.toml, mirroring the
  * compiler's own project-root search. Returns undefined when none is found.
  */
 export function findProjectRoot(startDir: string): string | undefined {
   let dir = path.resolve(startDir);
   for (;;) {
-    if (fs.existsSync(path.join(dir, 'nexa.toml'))) {
+    if (fs.existsSync(path.join(dir, 'ilico.toml'))) {
       return dir;
     }
     const parent = path.dirname(dir);

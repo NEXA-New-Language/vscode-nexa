@@ -23,7 +23,7 @@ export function activate(context: vscode.ExtensionContext): void {
   statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   statusBar.command = 'nexa.check';
   statusBar.text = 'NEXA';
-  statusBar.tooltip = 'NEXA: run nexa check';
+  statusBar.tooltip = 'NEXA: run ilico check';
   statusBar.show();
 
   context.subscriptions.push(diagnostics, output, statusBar);
@@ -69,7 +69,7 @@ interface NexaConfig {
 function getConfig(): NexaConfig {
   const cfg = vscode.workspace.getConfiguration('nexa');
   return {
-    executablePath: cfg.get<string>('executablePath', 'nexa') || 'nexa',
+    executablePath: cfg.get<string>('executablePath', 'ilico') || 'ilico',
     checkOnSave: cfg.get<boolean>('checkOnSave', true),
     checkOnOpen: cfg.get<boolean>('checkOnOpen', true),
   };
@@ -93,26 +93,26 @@ async function runCheck(doc: vscode.TextDocument): Promise<void> {
   const projectRoot = findProjectRoot(path.dirname(doc.uri.fsPath));
   if (!projectRoot) {
     output.appendLine(
-      `[nexa] ${doc.uri.fsPath} is not inside a NEXA project (no nexa.toml found above it). ` +
-        'nexa check needs a project — run `nexa init` to create one.',
+      `[ilico] ${doc.uri.fsPath} is not inside a NEXA project (no ilico.toml found above it). ` +
+        'ilico check needs a project — run `ilico init` to create one.',
     );
-    setStatus('NEXA —', 'Not in a NEXA project (nexa.toml not found)');
+    setStatus('NEXA —', 'Not in a NEXA project (ilico.toml not found)');
     return;
   }
 
   // A new check cancels the one still running.
   currentProcess?.kill();
-  setStatus('NEXA …', 'Running nexa check…');
+  setStatus('NEXA …', 'Running ilico check…');
 
   const exe = getConfig().executablePath;
   const result = await runProcess(exe, ['check'], projectRoot);
 
   if (result.spawnError) {
-    output.appendLine(`[nexa] Could not run '${exe}': ${result.spawnError}`);
-    setStatus('NEXA ?', `'${exe}' not found — install NEXA or set nexa.executablePath`);
+    output.appendLine(`[ilico] Could not run '${exe}': ${result.spawnError}`);
+    setStatus('NEXA ?', `'${exe}' not found — install ilico or set nexa.executablePath`);
     void vscode.window
       .showWarningMessage(
-        `NEXA: '${exe}' not found. Install NEXA or set nexa.executablePath.`,
+        `NEXA: '${exe}' not found. Install ilico or set nexa.executablePath.`,
         'Open Settings',
       )
       .then((choice) => {
@@ -128,23 +128,23 @@ async function runCheck(doc: vscode.TextDocument): Promise<void> {
 
   if (result.code === 0) {
     clearDiagnosticsUnder(projectRoot);
-    setStatus('NEXA ✓', 'nexa check: no errors');
+    setStatus('NEXA ✓', 'ilico check: no errors');
     return;
   }
 
   const combined = `${result.stdout}\n${result.stderr}`;
   if (isNoProjectError(combined)) {
-    output.appendLine('[nexa] nexa check could not find nexa.toml. Is this file in a NEXA project?');
-    setStatus('NEXA —', 'nexa check: no nexa.toml found');
+    output.appendLine('[ilico] ilico check could not find ilico.toml. Is this file in a NEXA project?');
+    setStatus('NEXA —', 'ilico check: no ilico.toml found');
     return;
   }
 
   const parsed = parseCheckOutput(result.stderr);
   if (parsed.length === 0) {
-    output.appendLine('[nexa] nexa check failed, but its output could not be parsed:');
+    output.appendLine('[ilico] ilico check failed, but its output could not be parsed:');
     output.appendLine(result.stderr || result.stdout);
     output.show(true);
-    setStatus('NEXA ?', 'nexa check failed (unparsed output — see NEXA output)');
+    setStatus('NEXA ?', 'ilico check failed (unparsed output — see NEXA output)');
     return;
   }
 
@@ -174,7 +174,7 @@ async function runCheck(doc: vscode.TextDocument): Promise<void> {
   }
   setStatus(
     'NEXA ✗',
-    `nexa check: ${parsed.length} error${parsed.length > 1 ? 's' : ''} — ${parsed[0].kind}`,
+    `ilico check: ${parsed.length} error${parsed.length > 1 ? 's' : ''} — ${parsed[0].kind}`,
   );
 }
 
