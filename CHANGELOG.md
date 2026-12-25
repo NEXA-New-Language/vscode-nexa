@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 — unreleased (for NEXA v2.0.0)
+
+- The tool is now `ilico`: diagnostics run `ilico check`, the default `nexa.executablePath` is `"ilico"`, and projects are found by `ilico.toml`. Setting keys (`nexa.*`), the `nexa.check` command id, and the `nexa` language id are unchanged, so keybindings and settings keep working; only a hand-set path to the old `nexa` binary needs updating.
+
 ## 1.1.0 — 2026-12-11
 
 - `nexa check` now reports every error: the parser returns all diagnostics in the output (was: first one only), and the extension shows them all, grouped per file.

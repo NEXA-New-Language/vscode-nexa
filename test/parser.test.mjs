@@ -1,5 +1,5 @@
 // Parser tests for src/check.ts. Run with `npm test` (compiles first).
-// Fixtures are real `nexa check` stderr, captured from the v1.5.0 release
+// Fixtures follow the real `ilico check` stderr shape (captured from the v1.5.0 `nexa check` release
 // binary against a test project (except the Windows-path and warning cases,
 // which are synthetic but follow the same rendered shape).
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { findProjectRoot, isNoProjectError, parseCheckOutput, resolveDiagnosticF
 
 const SEMANTIC_ERR = `Error: Semantic Error
 
-/tmp/nexa-check-probe/src/main.nexa:2:7
+/tmp/ilico-check-probe/src/main.nexa:2:7
 
 print(y)
       ^
@@ -21,7 +21,7 @@ Declare the variable before using it.
 
 const SYNTAX_ERR = `Error: Syntax Error
 
-/tmp/nexa-check-probe/src/main.nexa:1:6
+/tmp/ilico-check-probe/src/main.nexa:1:6
 
 let x: Int = "hello"
      ^
@@ -31,7 +31,7 @@ Expected '=' after variable name.
 
 const SYNTAX_ERR_HINT = `Error: Syntax Error
 
-/tmp/nexa-check-probe/src/main.nexa:1:8
+/tmp/ilico-check-probe/src/main.nexa:1:8
 
 let x =
        ^
@@ -40,8 +40,8 @@ Unexpected token 'Newline' in expression.
 Check your expression syntax.
 `;
 
-const NO_PROJECT_ERR = `Error: Could not find 'nexa.toml' in current directory or any parent directory.
-Hint: Run 'nexa init' to create a project here.
+const NO_PROJECT_ERR = `Error: Could not find 'ilico.toml' in current directory or any parent directory.
+Hint: Run 'ilico init' to create a project here.
 `;
 
 const WINDOWS_ERR = `Error: Semantic Error
@@ -57,7 +57,7 @@ Declare the variable before using it.
 
 const WARNING_OUT = `Warning: Unused Variable
 
-/tmp/nexa-check-probe/src/main.nexa:1:5
+/tmp/ilico-check-probe/src/main.nexa:1:5
 
 let x = 5
     ^
@@ -76,7 +76,7 @@ function check(name, fn) {
 {
   const d = parseCheckOutput(SEMANTIC_ERR);
   assert.equal(d.length, 1);
-  assert.equal(d[0].file, '/tmp/nexa-check-probe/src/main.nexa');
+  assert.equal(d[0].file, '/tmp/ilico-check-probe/src/main.nexa');
   assert.equal(d[0].line, 2);
   assert.equal(d[0].col, 7);
   assert.equal(d[0].length, 1);
@@ -152,28 +152,28 @@ function check(name, fn) {
   check('empty and garbage output yield nothing', () => {});
 }
 
-// findProjectRoot mirrors the compiler: walks up to nexa.toml.
+// findProjectRoot mirrors the compiler: walks up to ilico.toml.
 // (Builds its own fixture dir: the test must not depend on leftovers.)
 {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'nexa-parser-test-'));
   fs.mkdirSync(path.join(base, 'src'), { recursive: true });
-  fs.writeFileSync(path.join(base, 'nexa.toml'), '[project]\nname = "t"\n');
+  fs.writeFileSync(path.join(base, 'ilico.toml'), '[project]\nname = "t"\n');
   assert.equal(findProjectRoot(path.join(base, 'src')), base);
   assert.equal(findProjectRoot(base), base);
   assert.equal(findProjectRoot('/tmp'), undefined);
   fs.rmSync(base, { recursive: true, force: true });
-  check('findProjectRoot walks up to nexa.toml', () => {});
+  check('findProjectRoot walks up to ilico.toml', () => {});
 }
 
 // Relative diagnostic paths resolve against the project root.
 {
   assert.equal(
-    resolveDiagnosticFile('src/main.nexa', '/tmp/nexa-check-probe'),
-    '/tmp/nexa-check-probe/src/main.nexa',
+    resolveDiagnosticFile('src/main.nexa', '/tmp/ilico-check-probe'),
+    '/tmp/ilico-check-probe/src/main.nexa',
   );
   assert.equal(
-    resolveDiagnosticFile('/tmp/nexa-check-probe/src/main.nexa', '/tmp/nexa-check-probe'),
-    '/tmp/nexa-check-probe/src/main.nexa',
+    resolveDiagnosticFile('/tmp/ilico-check-probe/src/main.nexa', '/tmp/ilico-check-probe'),
+    '/tmp/ilico-check-probe/src/main.nexa',
   );
   check('resolveDiagnosticFile handles relative and absolute paths', () => {});
 }
